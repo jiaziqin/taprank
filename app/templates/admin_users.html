@@ -1,0 +1,89 @@
+﻿{% extends "admin_base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block admin_content %}
+<div class="admin-header">
+    <h1>👥 用户管理</h1>
+    <div class="admin-header-meta">共 {{ users|length }} 位用户</div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-toolbar">
+        <input type="text" class="form-input" id="searchInput" placeholder="搜索用户名/昵称..." oninput="filterUsers()">
+        <select class="form-select" id="statusFilter" onchange="filterUsers()">
+            <option value="all">全部状态</option>
+            <option value="active">正常</option>
+            <option value="banned">已封禁</option>
+            <option value="admin">管理员</option>
+        </select>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table class="admin-table" id="userTable">
+            <thead>
+                <tr>
+                    <th>ID</th><th>用户名</th><th>昵称</th><th>邮箱</th><th>段位</th><th>最佳WPM</th><th>训练次数</th><th>状态</th><th>注册时间</th><th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for u in users %}
+            <tr class="user-row" data-username="{{ u.username }}" data-nickname="{{ u.nickname }}" data-status="{% if u.is_admin %}admin{% elif u.is_banned %}banned{% else %}active{% endif %}">
+                <td class="text-dim">#{{ u.id }}</td>
+                <td><strong>{{ u.username }}</strong></td>
+                <td>{{ u.nickname or '-' }}</td>
+                <td class="text-dim">{{ u.email }}</td>
+                <td>
+                    {% set rank = u.rank_tier %}
+                    <span class="admin-badge" style="background: {{ rank[1] }}1a; color: {{ rank[1] }}; border: 1px solid {{ rank[1] }}33;">
+                        {{ rank[2] }} {{ rank[0] }}
+                    </span>
+                </td>
+                <td class="text-mono" style="color: var(--green);">{{ "%.1f"|format(u.best_wpm) }}</td>
+                <td class="text-mono">{{ u.record_count }}</td>
+                <td>
+                    {% if u.is_banned %}
+                    <span class="admin-badge" style="background: var(--red-dim); color: var(--red);"><span class="status-dot status-dot-red"></span> 已封禁</span>
+                    {% elif u.is_admin %}
+                    <span class="admin-badge" style="background: var(--yellow-dim); color: var(--yellow);"><span class="status-dot status-dot-yellow"></span> 管理员</span>
+                    {% else %}
+                    <span class="admin-badge" style="background: var(--green-dim); color: var(--green);"><span class="status-dot status-dot-green"></span> 正常</span>
+                    {% endif %}
+                </td>
+                <td class="text-dim">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    <div style="display: flex; gap: 0.3rem;">
+                        <form method="POST" action="{{ url_for('admin.toggle_ban', user_id=u.id) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-sm {% if u.is_banned %}btn-secondary{% else %}btn-danger{% endif %}">
+                                {{ '解封' if u.is_banned else '封禁' }}
+                            </button>
+                        </form>
+                        {% if not u.is_admin %}
+                        <form method="POST" action="{{ url_for('admin.make_admin', user_id=u.id) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-secondary">设为管理员</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterUsers() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    document.querySelectorAll('.user-row').forEach(row => {
+        const username = row.dataset.username.toLowerCase();
+        const nickname = (row.dataset.nickname || '').toLowerCase();
+        const rowStatus = row.dataset.status;
+        const matchSearch = !search || username.includes(search) || nickname.includes(search);
+        const matchStatus = status === 'all' || rowStatus === status;
+        row.style.display = matchSearch && matchStatus ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

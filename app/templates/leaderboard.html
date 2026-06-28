@@ -1,0 +1,84 @@
+﻿{% extends "base.html" %}
+{% block title %}排行榜{% endblock %}
+{% block content %}
+<div class="fade-in">
+    <h2 class="section-title">排行榜</h2>
+    <p class="section-subtitle">按 WPM 降序排名，展示全球打字高手</p>
+
+    <div class="tabs">
+        <a href="{{ url_for('leaderboard.index', period='all', mode=mode, difficulty=difficulty) }}" class="tab-btn {% if period == 'all' %}active{% endif %}">总榜</a>
+        <a href="{{ url_for('leaderboard.index', period='daily', mode=mode, difficulty=difficulty) }}" class="tab-btn {% if period == 'daily' %}active{% endif %}">日榜</a>
+        <a href="{{ url_for('leaderboard.index', period='weekly', mode=mode, difficulty=difficulty) }}" class="tab-btn {% if period == 'weekly' %}active{% endif %}">周榜</a>
+        <a href="{{ url_for('leaderboard.index', period='monthly', mode=mode, difficulty=difficulty) }}" class="tab-btn {% if period == 'monthly' %}active{% endif %}">月榜</a>
+    </div>
+
+    <div class="tabs mb-2">
+        <a href="{{ url_for('leaderboard.index', period=period, mode='all', difficulty=difficulty) }}" class="tab-btn {% if mode == 'all' %}active{% endif %}">全部模式</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='article', difficulty=difficulty) }}" class="tab-btn {% if mode == 'article' %}active{% endif %}">文章</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='word', difficulty=difficulty) }}" class="tab-btn {% if mode == 'word' %}active{% endif %}">单词</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='code', difficulty=difficulty) }}" class="tab-btn {% if mode == 'code' %}active{% endif %}">代码</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='sprint_30', difficulty=difficulty) }}" class="tab-btn {% if mode == 'sprint_30' %}active{% endif %}">⏱ 30秒</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='sprint_60', difficulty=difficulty) }}" class="tab-btn {% if mode == 'sprint_60' %}active{% endif %}">⏱ 60秒</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode='sprint_120', difficulty=difficulty) }}" class="tab-btn {% if mode == 'sprint_120' %}active{% endif %}">⏱ 120秒</a>
+    </div>
+
+    <div class="tabs mb-3">
+        <a href="{{ url_for('leaderboard.index', period=period, mode=mode, difficulty=0) }}" class="tab-btn {% if difficulty == 0 %}active{% endif %}">全部难度</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode=mode, difficulty=1) }}" class="tab-btn {% if difficulty == 1 %}active{% endif %}">初级</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode=mode, difficulty=2) }}" class="tab-btn {% if difficulty == 2 %}active{% endif %}">中级</a>
+        <a href="{{ url_for('leaderboard.index', period=period, mode=mode, difficulty=3) }}" class="tab-btn {% if difficulty == 3 %}active{% endif %}">高级</a>
+    </div>
+
+    {% if current_user.is_authenticated and user_entry and user_rank %}
+    <div class="card mb-2" style="border-color: rgba(59, 130, 246, 0.3); background: var(--accent-glow);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="font-size: 0.85rem; color: var(--text-dim);">你的排名</span>
+                <span style="font-size: 1.5rem; font-weight: 700; margin-left: 0.5rem; color: var(--accent);">#{{ user_rank }}</span>
+            </div>
+            <div style="text-align: right;">
+                <span class="lb-wpm" style="font-size: 1.3rem;">{{ "%.1f"|format(user_entry.best_wpm) }} WPM</span>
+                <span class="lb-acc" style="margin-left: 0.5rem;">{{ "%.1f"|format(user_entry.best_accuracy) }}%</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+        {% if entries %}
+        <table class="lb-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">排名</th>
+                    <th>用户</th>
+                    <th>WPM</th>
+                    <th>准确率</th>
+                    <th class="hide-mobile">用时</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for entry in entries %}
+            <tr class="{% if current_user.is_authenticated and entry.user_id == current_user.id %}lb-you{% endif %}">
+                <td class="lb-rank {% if loop.index <= 3 %}lb-rank-{{ loop.index }}{% endif %}">
+                    {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+                </td>
+                <td>
+                    <strong>{{ entry.user.display_name }}</strong>
+                </td>
+                <td class="lb-wpm">{{ "%.1f"|format(entry.best_wpm) }}</td>
+                <td class="lb-acc">{{ "%.1f"|format(entry.best_accuracy) }}%</td>
+                <td class="lb-acc hide-mobile">{{ "%.1f"|format(entry.total_time) }}s</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">🏆</div>
+            <p>当前条件下暂无排行数据</p>
+            <a href="{{ url_for('train.index') }}" class="btn btn-primary mt-2">去训练</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

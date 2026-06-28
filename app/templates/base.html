@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TapRank{% endblock %} - 打字速度训练</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .app-layout { display: flex; min-height: 100vh; }
+
+        /* ── Sidebar ── */
+        .app-sidebar {
+            width: 210px; background: linear-gradient(180deg, #0c1222 0%, #0f172a 40%, #111827 100%);
+            border-right: 1px solid rgba(59,130,246,0.08);
+            position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .app-sidebar::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 120px;
+            background: radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .app-sidebar-brand {
+            padding: 1.2rem 1.25rem; font-weight: 700; font-size: 1.05rem;
+            display: flex; align-items: center; gap: 0.6rem; color: var(--text-primary);
+            text-decoration: none; position: relative; z-index: 1;
+        }
+        .brand-icon-box {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), #06b6d4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; box-shadow: 0 2px 8px rgba(59,130,246,0.25);
+        }
+        .brand-text { background: linear-gradient(135deg, #e2e8f0, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.02em; }
+
+        .app-nav { flex: 1; padding: 0.5rem 0; overflow-y: auto; position: relative; z-index: 1; }
+        .app-nav-section {
+            padding: 0.85rem 1.25rem 0.4rem; font-size: 0.65rem; color: #475569;
+            text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700;
+        }
+        .app-nav-item {
+            display: flex; align-items: center; gap: 0.65rem;
+            padding: 0.55rem 1.25rem; margin: 1px 8px; border-radius: 8px;
+            font-size: 0.85rem; color: #94a3b8; cursor: pointer;
+            transition: all 0.2s ease; text-decoration: none;
+        }
+        .app-nav-item:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+        .app-nav-item.active {
+            color: #fff; background: rgba(59,130,246,0.12);
+            box-shadow: inset 0 0 0 1px rgba(59,130,246,0.2);
+        }
+        .app-nav-item.active .icon { filter: drop-shadow(0 0 4px rgba(59,130,246,0.4)); }
+        .app-nav-item .icon { font-size: 1rem; width: 22px; text-align: center; flex-shrink: 0; }
+
+        .app-nav-bottom {
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding: 0.5rem 0; position: relative; z-index: 1;
+        }
+
+        /* User card at bottom */
+        .app-user-card {
+            display: flex; align-items: center; gap: 0.6rem;
+            padding: 0.7rem 1.25rem; margin: 4px 8px;
+            border-radius: 8px; background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.04);
+            text-decoration: none; transition: all 0.2s;
+        }
+        .app-user-card:hover { background: rgba(255,255,255,0.06); }
+        .user-avatar {
+            width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: 700; color: #fff;
+            box-shadow: 0 2px 6px rgba(139,92,246,0.2);
+        }
+        .user-info { min-width: 0; }
+        .user-name { font-size: 0.82rem; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-label { font-size: 0.68rem; color: #64748b; }
+
+        .app-main { margin-left: 210px; flex: 1; padding: 2rem; min-height: 100vh; background: var(--bg-primary); }
+
+        @media (max-width: 768px) {
+            .app-sidebar { width: 56px; }
+            .brand-text, .app-nav-item span:not(.icon), .app-nav-section,
+            .user-info, .user-label { display: none; }
+            .app-main { margin-left: 56px; padding: 1rem; }
+            .app-nav-item { justify-content: center; padding: 0.6rem; margin: 1px 4px; }
+            .app-user-card { justify-content: center; padding: 0.6rem; margin: 4px 4px; }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="app-sidebar">
+            <a href="{{ url_for('main.index') }}" class="app-sidebar-brand">
+                <div class="brand-icon-box">⌨</div>
+                <span class="brand-text">TapRank</span>
+            </a>
+            <nav class="app-nav">
+                {% if current_user.is_authenticated %}
+                <div class="app-nav-section">训练</div>
+                <a href="{{ url_for('train.index') }}" class="app-nav-item {% if request.endpoint == 'train.index' %}active{% endif %}">
+                    <span class="icon">🚀</span><span>开始训练</span>
+                </a>
+                <a href="{{ url_for('train.levels') }}" class="app-nav-item {% if request.endpoint == 'train.levels' %}active{% endif %}">
+                    <span class="icon">🎮</span><span>闯关挑战</span>
+                </a>
+                <a href="{{ url_for('train.library') }}" class="app-nav-item {% if request.endpoint == 'train.library' %}active{% endif %}">
+                    <span class="icon">📚</span><span>训练库</span>
+                </a>
+                <a href="{{ url_for('train.workshop') }}" class="app-nav-item {% if request.endpoint == 'train.workshop' %}active{% endif %}">
+                    <span class="icon">🤖</span><span>AI 工坊</span>
+                </a>
+                <div class="app-nav-section">数据</div>
+                <a href="{{ url_for('stats.diagnosis') }}" class="app-nav-item {% if request.endpoint == 'stats.diagnosis' %}active{% endif %}">
+                    <span class="icon">🔍</span><span>指法诊断</span>
+                </a>
+                <a href="{{ url_for('leaderboard.index') }}" class="app-nav-item {% if request.endpoint == 'leaderboard.index' %}active{% endif %}">
+                    <span class="icon">🏆</span><span>排行榜</span>
+                </a>
+                <a href="{{ url_for('stats.index') }}" class="app-nav-item {% if request.endpoint == 'stats.index' %}active{% endif %}">
+                    <span class="icon">📊</span><span>数据统计</span>
+                </a>
+                {% if current_user.is_admin %}
+                <div class="app-nav-section">管理</div>
+                <a href="{{ url_for('admin.dashboard') }}" class="app-nav-item">
+                    <span class="icon">⚙️</span><span>管理后台</span>
+                </a>
+                {% endif %}
+                {% else %}
+                <div class="app-nav-section">欢迎</div>
+                <a href="{{ url_for('leaderboard.index') }}" class="app-nav-item {% if request.endpoint == 'leaderboard.index' %}active{% endif %}">
+                    <span class="icon">🏆</span><span>排行榜</span>
+                </a>
+                <a href="{{ url_for('auth.login') }}" class="app-nav-item {% if request.endpoint == 'auth.login' %}active{% endif %}">
+                    <span class="icon">🔑</span><span>登录</span>
+                </a>
+                <a href="{{ url_for('auth.register') }}" class="app-nav-item {% if request.endpoint == 'auth.register' %}active{% endif %}">
+                    <span class="icon">✨</span><span>注册</span>
+                </a>
+                {% endif %}
+            </nav>
+            {% if current_user.is_authenticated %}
+            <div class="app-nav-bottom">
+                <a href="{{ url_for('auth.profile') }}" class="app-user-card">
+                    <div class="user-avatar">{{ current_user.display_name[0]|upper }}</div>
+                    <div class="user-info">
+                        <div class="user-name">{{ current_user.display_name }}</div>
+                        <div class="user-label">查看个人中心</div>
+                    </div>
+                </a>
+                <a href="{{ url_for('auth.logout') }}" class="app-nav-item" style="margin-top: 2px;">
+                    <span class="icon">🚪</span><span>退出登录</span>
+                </a>
+            </div>
+            {% endif %}
+        </aside>
+        <main class="app-main">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-container">
+                {% for cat, msg in messages %}
+                <div class="flash flash-{{ cat }}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

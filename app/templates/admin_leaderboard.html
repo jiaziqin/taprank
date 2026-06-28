@@ -1,0 +1,75 @@
+﻿{% extends "admin_base.html" %}
+{% block title %}排行榜运维{% endblock %}
+{% block admin_content %}
+<div class="admin-header">
+    <h1>🏆 排行榜运维</h1>
+    <div class="admin-header-meta">成绩审核 · 数据维护</div>
+</div>
+
+<div class="admin-metric-grid">
+    <div class="admin-metric">
+        <div class="admin-metric-label">总排行榜数据</div>
+        <div class="admin-metric-value" style="color: var(--accent);">{{ total_leaderboard }}</div>
+    </div>
+    <div class="admin-metric">
+        <div class="admin-metric-label">异常成绩（待审核）</div>
+        <div class="admin-metric-value" style="color: var(--red);">{{ suspicious|length }}</div>
+    </div>
+    <div class="admin-metric">
+        <div class="admin-metric-label">今日提交成绩</div>
+        <div class="admin-metric-value" style="color: var(--green);">{{ today_records }}</div>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card-title">⚠️ 异常成绩审核</div>
+    <p class="text-dim" style="font-size: 0.85rem; margin-bottom: 1rem;">系统自动标记 WPM > 200 或准确率 > 100% 的异常成绩，管理员可确认或删除。</p>
+    {% if suspicious %}
+    <table class="admin-table">
+        <thead><tr><th>用户</th><th>WPM</th><th>准确率</th><th>用时</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for r in suspicious %}
+        <tr>
+            <td><strong>{{ r.user.display_name if r.user else 'N/A' }}</strong></td>
+            <td class="text-mono" style="color: var(--red);">{{ "%.1f"|format(r.wpm) }}</td>
+            <td>{{ "%.1f"|format(r.accuracy) }}%</td>
+            <td>{{ "%.1f"|format(r.total_time) }}s</td>
+            <td class="text-dim">{{ r.created_at.strftime('%m-%d %H:%M') }}</td>
+            <td>
+                <form method="POST" action="{{ url_for('admin.admin_delete_record', record_id=r.id) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除这条异常成绩?')">删除</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align: center; padding: 2rem; color: var(--text-dim);">✅ 暂无异常成绩</div>
+    {% endif %}
+</div>
+
+<div class="admin-card">
+    <div class="admin-card-title">📋 最近训练记录</div>
+    <table class="admin-table">
+        <thead><tr><th>用户</th><th>标题</th><th>WPM</th><th>准确率</th><th>连击</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for r in recent_records %}
+        <tr>
+            <td>{{ r.user.display_name if r.user else 'N/A' }}</td>
+            <td>{{ r.text_title or '自定义' }}</td>
+            <td class="text-mono" style="color: var(--green);">{{ "%.1f"|format(r.wpm) }}</td>
+            <td>{{ "%.1f"|format(r.accuracy) }}%</td>
+            <td class="text-mono">{{ r.max_combo }}</td>
+            <td class="text-dim">{{ r.created_at.strftime('%m-%d %H:%M') }}</td>
+            <td>
+                <form method="POST" action="{{ url_for('admin.admin_delete_record', record_id=r.id) }}" style="display:inline;">
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除?')">删除</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

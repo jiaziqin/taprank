@@ -1,0 +1,104 @@
+﻿{% extends "base.html" %}
+{% block title %}指法诊断中心{% endblock %}
+{% block content %}
+<div class="fade-in">
+    <h2 class="section-title">指法诊断中心</h2>
+    <p class="section-subtitle">分析你的薄弱环节，精准提升打字技能</p>
+
+    <!-- 键盘热力图 -->
+    <div class="card mb-3">
+        <h3 class="card-title">⌨ 键盘错误热力图</h3>
+        <p class="text-dim mb-2" style="font-size: 0.85rem;">颜色越深表示该键位错误次数越多</p>
+        <div style="overflow-x: auto; padding: 1rem 0;">
+            {% for row in keyboard_rows %}
+            <div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 6px;">
+                {% for key in row %}
+                {% set err_count = key_errors.get(key, 0) %}
+                {% set intensity = (err_count / max_err * 100) if max_err > 0 else 0 %}
+                <div class="key-cell" style="width: 52px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                    border-radius: 8px; border: 1px solid var(--border); font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;
+                    transition: all 0.2s; cursor: default; position: relative;"
+                    {% if err_count > 0 %}
+                    style="background: rgba(239,68,68,{{ '%.1f'|format(intensity * 0.7 / 100) }}); color: {% if intensity > 50 %}#fff{% else %}var(--red){% endif %}; border-color: rgba(239,68,68,{{ '%.1f'|format(intensity * 0.5 / 100) }});"
+                    {% endif %}
+                    onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+                    <span>{{ key }}</span>
+                    {% if err_count > 0 %}<span style="font-size: 0.6rem; color: var(--red);">{{ err_count }}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- 高频错字 Top -->
+        <div class="card">
+            <h3 class="card-title">🎯 高频错字 Top 10</h3>
+            {% if top_errors %}
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                {% for ch, count in top_errors[:10] %}
+                <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+                    <span style="font-size: 1rem; color: var(--text-dim); width: 24px; text-align: right;">{{ loop.index }}.</span>
+                    <span style="font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--red); width: 30px; text-align: center;">{{ ch }}</span>
+                    <div style="flex: 1; height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden;">
+                        <div style="height: 100%; width: {{ (count / top_errors[0][1] * 100)|int }}%; background: linear-gradient(90deg, var(--red), #ff6b6b); border-radius: 3px;"></div>
+                    </div>
+                    <span class="text-mono text-dim" style="font-size: 0.8rem;">×{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><div class="icon">✨</div><p>暂无错误记录，继续保持！</p></div>
+            {% endif %}
+        </div>
+
+        <!-- 智能提升方案 -->
+        <div class="card">
+            <h3 class="card-title">💡 智能提升方案</h3>
+            {% if suggestions %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% for s in suggestions %}
+                <div style="padding: 0.75rem; background: var(--accent-glow); border-radius: var(--radius); border-left: 3px solid var(--accent); font-size: 0.9rem;">
+                    {{ s }}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-2">
+                <a href="{{ url_for('train.index') }}" class="btn btn-primary btn-sm">🎯 开始错题专练</a>
+            </div>
+            {% else %}
+            <div class="empty-state"><div class="icon">📊</div><p>完成更多训练后将生成个性化建议</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 错题本 -->
+    <div class="card mt-3">
+        <h3 class="card-title">📋 个人错题本</h3>
+        {% if error_history %}
+        <div style="overflow-x: auto;">
+            <table class="lb-table">
+                <thead><tr><th>时间</th><th>训练文本</th><th>错误字符</th><th>错误数</th></tr></thead>
+                <tbody>
+                {% for item in error_history %}
+                <tr>
+                    <td class="text-dim">{{ item.time }}</td>
+                    <td>{{ item.title }}</td>
+                    <td>
+                        <span style="font-family: var(--font-mono); color: var(--red);">
+                            {% for ch in item.chars[:10] %}{% if ch.strip() %}{{ ch }}{% endif %}{% endfor %}{% if item.chars|length > 10 %}...{% endif %}
+                        </span>
+                    </td>
+                    <td class="text-mono">{{ item.count }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="icon">📝</div><p>暂无错题记录</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

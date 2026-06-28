@@ -1,0 +1,78 @@
+﻿{% extends "base.html" %}
+{% block title %}专项训练库{% endblock %}
+{% block content %}
+<div class="fade-in">
+    <h2 class="section-title">专项训练库</h2>
+    <p class="section-subtitle">按训练目标分类，找到适合你的练习内容</p>
+
+    {% for section in sections %}
+    <div class="card mb-3">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <span style="font-size: 1.5rem;">{{ section.icon }}</span>
+            <div>
+                <h3 class="card-title" style="margin-bottom: 0;">{{ section.name }}</h3>
+                <p class="text-dim" style="font-size: 0.8rem;">{{ section.desc }}</p>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem;">
+            {% for item in section.exercises %}
+            <div class="card" style="padding: 1rem; cursor: pointer; transition: all 0.2s;"
+                 onclick="openLibItem('{{ item.mode }}', '{{ item.text_title }}', {{ item.sprint|default(0) }}, '{{ item.title }}')"
+                 onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem;">{{ item.title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem;">
+                            {% if item.mode.startswith('sprint_') %}
+                            ⏱ {{ item.sprint|default(0) }}秒挑战
+                            {% elif item.mode == 'code' %}💻 代码片段
+                            {% elif item.mode == 'word' %}📝 单词练习
+                            {% elif item.mode == 'custom' %}✏️ 自由输入
+                            {% elif item.mode == 'error_review' %}🎯 错题专练
+                            {% else %}📄 文章段落{% endif %}
+                        </div>
+                    </div>
+                    <span style="font-size: 1.2rem; color: var(--text-dim);">→</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <div id="customModal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); padding:2rem; overflow-y:auto;">
+        <div class="card" style="max-width:700px; margin:0 auto; padding:2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3>自定义文本训练</h3>
+                <button class="btn btn-ghost" onclick="document.getElementById('customModal').style.display='none'">✕</button>
+            </div>
+            <textarea id="customText" class="form-textarea" rows="6" placeholder="在此粘贴你想练习的文本内容..."></textarea>
+            <button class="btn btn-primary mt-2" onclick="startCustomTraining()">开始训练</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function openLibItem(mode, textTitle, sprint, title) {
+    if (mode === 'custom') {
+        document.getElementById('customModal').style.display = 'block';
+        return;
+    }
+    if (mode === 'error_review') {
+        window.location.href = '/train/?mode=error_review';
+        return;
+    }
+    let url = '/train/?mode=' + mode;
+    if (sprint) url += '&sprint=' + sprint;
+    if (textTitle) url += '&text_title=' + encodeURIComponent(textTitle);
+    window.location.href = url;
+}
+
+function startCustomTraining() {
+    const text = document.getElementById('customText').value.trim();
+    if (!text) return;
+    window.location.href = '/train/?mode=custom&text=' + encodeURIComponent(text);
+}
+</script>
+{% endblock %}
+

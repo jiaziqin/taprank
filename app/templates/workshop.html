@@ -1,0 +1,532 @@
+﻿{% extends "base.html" %}
+{% block title %}AI 定制训练工坊{% endblock %}
+{% block content %}
+<style>
+    #wsInput { min-height: 120px; font-size: 1.05rem; line-height: 1.6; }
+    .train-text-box .char { font-size: 1.05rem; }
+    .thinking-box {
+        background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.08));
+        border: 1px solid rgba(139,92,246,0.2);
+        border-radius: var(--radius);
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.75rem;
+    }
+    .thinking-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.85rem; font-weight: 600; color: #a78bfa;
+        margin-bottom: 0.6rem;
+    }
+    .thinking-text {
+        font-size: 0.88rem; color: var(--text-dim); line-height: 1.7;
+        white-space: pre-wrap;
+    }
+    .content-preview {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        min-height: 80px;
+        max-height: 300px;
+        overflow-y: auto;
+        font-size: 0.95rem;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    .cursor-blink {
+        display: inline-block; width: 2px; height: 1em;
+        background: var(--accent); animation: blink 0.8s infinite;
+        vertical-align: text-bottom;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .phase-badge {
+        display: inline-block; padding: 0.15rem 0.5rem;
+        border-radius: 4px; font-size: 0.75rem; font-weight: 600;
+    }
+
+    .review-box {
+        background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08));
+        border: 1px solid rgba(16,185,129,0.2);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        margin-top: 1rem;
+    }
+    .review-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.95rem; font-weight: 600; color: #34d399;
+        margin-bottom: 0.75rem;
+    }
+    .review-content {
+        font-size: 0.9rem; line-height: 1.8; color: var(--text-primary);
+        white-space: pre-wrap;
+    }
+    .review-content h2 { font-size: 1rem; font-weight: 700; color: var(--accent); margin: 0.8rem 0 0.4rem; }
+    .review-content h2:first-child { margin-top: 0; }
+</style>
+<div class="train-container fade-in">
+    <div class="train-header">
+        <h2 class="section-title" style="margin-bottom: 0;">AI 定制训练工坊</h2>
+        <p class="section-subtitle">输入主题，AI 先思考再为你生成打字训练素材</p>
+    </div>
+
+    <!-- 配置区 -->
+    <div id="configPanel" class="card mb-3" style="padding: 1.5rem;">
+        <h3 class="card-title" style="margin-bottom: 1rem;">训练配置</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem;">语言</label>
+                <select id="wsLang" class="form-select">
+                    <option value="zh">中文</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem;">类型</label>
+                <select id="wsCat" class="form-select">
+                    <option value="article">文章段落</option>
+                    <option value="word">单词列表</option>
+                    <option value="code">代码片段</option>
+                </select>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem;">难度</label>
+                <select id="wsDiff" class="form-select">
+                    <option value="1">初级</option>
+                    <option value="2" selected>中级</option>
+                    <option value="3">高级</option>
+                </select>
+            </div>
+        </div>
+        <div style="display: flex; gap: 0.75rem; align-items: flex-end;">
+            <div style="flex: 1;">
+                <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem;">训练主题</label>
+                <input id="wsTopic" class="form-input" type="text"
+                    placeholder="例如：量子计算、中国书法、Python装饰器、文艺复兴..."
+                    maxlength="120" onkeydown="if(event.key==='Enter')generateContent()">
+            </div>
+            <button id="generateBtn" class="btn btn-primary" onclick="generateContent()" style="white-space: nowrap;">
+                AI 生成
+            </button>
+        </div>
+    </div>
+
+    <!-- 流式输出区 -->
+    <div id="streamPanel" style="display: none; margin-bottom: 1rem;">
+        <!-- 思考过程 -->
+        <div id="thinkingSection" style="display: none;">
+            <div class="thinking-box">
+                <div class="thinking-header">
+                    <span style="font-size: 1.1rem;">&#129504;</span>
+                    <span>AI 思考中</span>
+                    <span id="thinkingTime" style="font-weight: 400; color: var(--text-dim); font-size: 0.75rem;"></span>
+                </div>
+                <div id="thinkingText" class="thinking-text"></div>
+            </div>
+        </div>
+        <!-- 内容生成 -->
+        <div id="contentSection" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <div style="font-size: 0.85rem; color: var(--text-dim); display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="phase-badge" style="background: rgba(59,130,246,0.15); color: var(--accent);">生成中</span>
+                    <span id="contentTitle"></span>
+                </div>
+                <span id="charCount" style="font-size: 0.8rem; color: var(--text-dim);">0 字</span>
+            </div>
+            <div class="content-preview">
+                <span id="contentText"></span><span class="cursor-blink"></span>
+            </div>
+        </div>
+        <!-- 底部按钮 -->
+        <div style="margin-top: 0.75rem; text-align: center;">
+            <button id="cancelBtn" class="btn btn-secondary btn-sm" onclick="cancelGeneration()">取消生成</button>
+        </div>
+    </div>
+
+    <!-- 错误提示 -->
+    <div id="wsError" style="display: none; margin-bottom: 1rem;">
+        <div class="card" style="padding: 1rem 1.25rem; border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.05);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--red);">
+                <strong>生成失败</strong>
+            </div>
+            <div id="wsErrorDetail" style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.4rem;"></div>
+        </div>
+    </div>
+
+    <!-- 训练区 -->
+    <div id="trainArea" style="display: none;">
+        <div id="wsTrainTitle" class="mb-1" style="font-size: 0.9rem; color: var(--text-dim);"></div>
+        <div class="train-stats-bar">
+            <div class="train-stat"><div class="train-stat-value" id="wsWpm">0</div><div class="train-stat-label">WPM</div></div>
+            <div class="train-stat"><div class="train-stat-value" id="wsAcc">100%</div><div class="train-stat-label">准确率</div></div>
+            <div class="train-stat"><div class="train-stat-value" id="wsTime">0s</div><div class="train-stat-label">用时</div></div>
+        </div>
+        <div class="train-progress"><div class="train-progress-fill" id="wsProgressBar" style="width:0%;"></div></div>
+        <div id="wsTextBox" class="train-text-box" style="font-size: 1.05rem; max-height: 350px; overflow-y: auto; line-height: 1.8;"></div>
+        <textarea id="wsInput" class="train-input" placeholder="点击开始后在此输入..." disabled></textarea>
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+            <button id="wsStartBtn" class="btn btn-primary" onclick="startWsTraining()">开始训练</button>
+            <button id="wsResetBtn" class="btn btn-secondary" onclick="resetWsTraining()" style="display: none;">重新开始</button>
+            <button class="btn btn-secondary" onclick="backToConfig()">返回配置</button>
+        </div>
+    </div>
+
+    <!-- 结果面板 -->
+    <div id="wsResult" style="display: none;">
+        <div class="card" style="padding: 2rem; text-align: center; margin-top: 1rem;">
+            <div style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; color: var(--green);">训练完成!</div>
+            <div class="result-grid" style="grid-template-columns: repeat(3, 1fr); max-width: 500px; margin: 0 auto;">
+                <div class="result-item"><div class="value" id="resultWsWpm">0</div><div class="label">WPM</div></div>
+                <div class="result-item"><div class="value" id="resultWsAcc">0%</div><div class="label">准确率</div></div>
+                <div class="result-item"><div class="value" id="resultWsTime">0s</div><div class="label">用时</div></div>
+            </div>
+            <div style="margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="backToConfig()">再来一次</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 复盘面板 -->
+    <div id="reviewPanel" style="display: none;">
+        <div class="review-box">
+            <div class="review-header">
+                <span style="font-size: 1.2rem;">&#129504;</span>
+                <span>AI 训练复盘</span>
+                <span id="reviewTime" style="font-weight: 400; color: var(--text-dim); font-size: 0.75rem;"></span>
+            </div>
+            <div id="reviewThinking" style="display: none;">
+                <div style="font-size: 0.8rem; color: #a78bfa; margin-bottom: 0.4rem;">&#128161; 分析中...</div>
+                <div id="reviewThinkingText" style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; white-space: pre-wrap; margin-bottom: 0.75rem;"></div>
+            </div>
+            <div id="reviewContent" class="review-content"></div>
+            <div style="margin-top: 1rem; display: flex; gap: 0.75rem;">
+                <button id="reviewBtn" class="btn btn-primary btn-sm" onclick="startReview()">&#129504; AI 复盘分析</button>
+                <button class="btn btn-secondary btn-sm" onclick="closeReview()">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var wsText='', wsTitle='', wsLanguage='', wsDifficulty=2, wsCategory='', isComposing=false;
+var wsStartTime=null, wsTimer=null, currentController=null;
+var thinkStart=0;
+
+async function generateContent() {
+    var topic = document.getElementById('wsTopic').value.trim();
+    if (!topic) { alert('请输入训练主题'); return; }
+    var lang = document.getElementById('wsLang').value;
+    var cat = document.getElementById('wsCat').value;
+    var diff = parseInt(document.getElementById('wsDiff').value);
+
+    document.getElementById('configPanel').style.display = 'none';
+    document.getElementById('streamPanel').style.display = 'block';
+    document.getElementById('thinkingSection').style.display = 'block';
+    document.getElementById('thinkingText').textContent = '';
+    document.getElementById('thinkingTime').textContent = '';
+    document.getElementById('contentSection').style.display = 'none';
+    document.getElementById('contentText').textContent = '';
+    document.getElementById('charCount').textContent = '0 字';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+    document.getElementById('wsError').style.display = 'none';
+    document.getElementById('trainArea').style.display = 'none';
+    document.getElementById('wsResult').style.display = 'none';
+
+    if (currentController) currentController.abort();
+    currentController = new AbortController();
+    thinkStart = Date.now();
+    var thinkTimer = setInterval(function() {
+        var s = ((Date.now() - thinkStart) / 1000).toFixed(1);
+        document.getElementById('thinkingTime').textContent = s + 's';
+    }, 100);
+
+    var fullContent = '';
+
+    try {
+        var resp = await fetch('/train/api/workshop/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({topic: topic, language: lang, category: cat, difficulty: diff}),
+            signal: currentController.signal
+        });
+        var reader = resp.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+
+        while (true) {
+            var result = await reader.read();
+            if (result.done) break;
+            buffer += decoder.decode(result.value, {stream: true});
+            var lines = buffer.split('\n');
+            buffer = lines.pop();
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line.startsWith('data: ')) continue;
+                try {
+                    var event = JSON.parse(line.substring(6));
+
+                    if (event.type === 'thinking_chunk') {
+                        document.getElementById('thinkingText').textContent += event.text;
+                    }
+                    else if (event.type === 'thinking_done') {
+                        clearInterval(thinkTimer);
+                        var elapsed = ((Date.now() - thinkStart) / 1000).toFixed(1);
+                        document.getElementById('thinkingTime').textContent = elapsed + 's - 完成';
+                        document.getElementById('contentSection').style.display = 'block';
+                    }
+                    else if (event.type === 'content_chunk') {
+                        fullContent += event.text;
+                        document.getElementById('contentText').textContent = fullContent;
+                        document.getElementById('charCount').textContent = fullContent.length + ' 字';
+                        var preview = document.querySelector('.content-preview');
+                        preview.scrollTop = preview.scrollHeight;
+                    }
+                    else if (event.type === 'done') {
+                        var data = event.data;
+                        wsText = data.content;
+                        wsTitle = data.title;
+                        wsLanguage = data.language;
+                        wsDifficulty = data.difficulty;
+                        wsCategory = data.category;
+                        document.getElementById('cancelBtn').style.display = 'none';
+                        // Short pause then switch to training
+                        setTimeout(function() {
+                            document.getElementById('streamPanel').style.display = 'none';
+                            document.getElementById('wsTrainTitle').textContent = wsTitle;
+                            renderWsText();
+                            document.getElementById('trainArea').style.display = 'block';
+                            document.getElementById('wsInput').focus();
+                        }, 500);
+                        return;
+                    }
+                    else if (event.type === 'error') {
+                        throw new Error(event.message);
+                    }
+                } catch(e) {
+                    if (e.message && !e.message.includes('JSON')) throw e;
+                }
+            }
+        }
+    } catch(e) {
+        clearInterval(thinkTimer);
+        if (e.name === 'AbortError') {
+            document.getElementById('streamPanel').style.display = 'none';
+            document.getElementById('configPanel').style.display = 'block';
+            return;
+        }
+        document.getElementById('streamPanel').style.display = 'none';
+        document.getElementById('wsError').style.display = 'block';
+        document.getElementById('wsErrorDetail').textContent = e.message || '生成失败';
+        document.getElementById('configPanel').style.display = 'block';
+    }
+}
+
+function cancelGeneration() {
+    if (currentController) { currentController.abort(); currentController = null; }
+}
+
+function renderWsText() {
+    var box = document.getElementById('wsTextBox');
+    box.innerHTML = '';
+    for (var i = 0; i < wsText.length; i++) {
+        var span = document.createElement('span');
+        span.className = 'char pending';
+        span.textContent = wsText[i];
+        span.id = 'wsc-' + i;
+        box.appendChild(span);
+    }
+}
+
+function startWsTraining() {
+    wsStartTime = Date.now();
+    var inp = document.getElementById('wsInput');
+    inp.value = ''; inp.disabled = false; inp.focus();
+    document.getElementById('wsStartBtn').style.display = 'none';
+    document.getElementById('wsResetBtn').style.display = 'inline-flex';
+    document.getElementById('wsResult').style.display = 'none';
+    renderWsText();
+    wsTimer = setInterval(updateWsStats, 100);
+}
+
+function resetWsTraining() {
+    clearInterval(wsTimer); wsStartTime = null;
+    var inp = document.getElementById('wsInput');
+    inp.value = ''; inp.disabled = true;
+    document.getElementById('wsStartBtn').style.display = 'inline-flex';
+    document.getElementById('wsResetBtn').style.display = 'none';
+    document.getElementById('wsResult').style.display = 'none';
+    document.getElementById('wsWpm').textContent = '0';
+    document.getElementById('wsAcc').textContent = '100%';
+    document.getElementById('wsTime').textContent = '0s';
+    document.getElementById('wsProgressBar').style.width = '0%';
+    renderWsText();
+}
+
+function updateWsStats() {
+    if (!wsStartTime) return;
+    var el = (Date.now() - wsStartTime) / 1000;
+    var input = document.getElementById('wsInput').value;
+    var correct = 0;
+    for (var i = 0; i < input.length && i < wsText.length; i++) if (input[i] === wsText[i]) correct++;
+    var wpm = el > 0 ? (correct / 5) / (el / 60) : 0;
+    var acc = input.length > 0 ? (correct / input.length) * 100 : 100;
+    document.getElementById('wsWpm').textContent = Math.round(wpm);
+    document.getElementById('wsAcc').textContent = Math.round(acc) + '%';
+    document.getElementById('wsTime').textContent = el.toFixed(1) + 's';
+    document.getElementById('wsProgressBar').style.width = Math.min(100, wsText.length > 0 ? (input.length / wsText.length) * 100 : 0) + '%';
+}
+
+// Handle Chinese IME input
+var wsInput = document.getElementById('wsInput');
+wsInput.addEventListener('compositionstart', function() { isComposing = true; });
+wsInput.addEventListener('compositionend', function() {
+    isComposing = false;
+    this.dispatchEvent(new Event('input'));
+});
+document.getElementById('wsInput').addEventListener('input', function() {
+    if (isComposing) return;  // Skip processing during IME composition
+    if (!wsStartTime) return;
+    var input = this.value;
+    for (var i = 0; i < wsText.length; i++) {
+        var el = document.getElementById('wsc-' + i);
+        if (!el) continue;
+        el.className = i < input.length ? (input[i] === wsText[i] ? 'char correct' : 'char wrong') : (i === input.length ? 'char current' : 'char pending');
+    }
+    var cur = document.getElementById('wsc-' + input.length);
+    if (cur) cur.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    if (input.length >= wsText.length) finishWsTraining();
+});
+
+async function finishWsTraining() {
+    clearInterval(wsTimer);
+    document.getElementById('wsInput').disabled = true;
+    var el = (Date.now() - wsStartTime) / 1000;
+    var input = document.getElementById('wsInput').value;
+    var correct = 0;
+    for (var i = 0; i < input.length && i < wsText.length; i++) if (input[i] === wsText[i]) correct++;
+    var wpm = el > 0 ? (correct / 5) / (el / 60) : 0;
+    var acc = input.length > 0 ? (correct / input.length) * 100 : 100;
+    document.getElementById('resultWsWpm').textContent = Math.round(wpm);
+    document.getElementById('resultWsAcc').textContent = Math.round(acc) + '%';
+    document.getElementById('resultWsTime').textContent = el.toFixed(1) + 's';
+    document.getElementById('wsResult').style.display = 'block';
+    showReviewButton({
+        wpm: wpm, accuracy: acc, total_time: el, total_chars: input.length,
+        correct_chars: correct, text_title: wsTitle, language: wsLanguage,
+        difficulty: wsDifficulty, max_combo: 0, error_chars: '',
+        error_char_list: []
+    });
+    try {
+        await fetch('/train/api/submit', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ wpm: wpm, accuracy: acc, total_time: el, total_chars: input.length,
+                correct_chars: correct, text_id: 0, text_title: wsTitle, mode: wsCategory,
+                difficulty: wsDifficulty, language: wsLanguage, max_combo: 0, error_chars: '', sprint_duration: 0 })
+        });
+    } catch(e) { console.error('Submit failed:', e); }
+}
+
+function backToConfig() {
+    clearInterval(wsTimer); wsStartTime = null;
+    if (currentController) { currentController.abort(); currentController = null; }
+    document.getElementById('configPanel').style.display = 'block';
+    document.getElementById('streamPanel').style.display = 'none';
+    document.getElementById('trainArea').style.display = 'none';
+    document.getElementById('wsResult').style.display = 'none';
+    document.getElementById('wsError').style.display = 'none';
+    document.getElementById('wsInput').value = '';
+    document.getElementById('wsInput').disabled = true;
+    document.getElementById('wsStartBtn').style.display = 'inline-flex';
+    document.getElementById('wsResetBtn').style.display = 'none';
+}
+
+// AI Review functionality
+var lastTrainData = {};
+
+function showReviewButton(trainData) {
+    lastTrainData = trainData;
+    document.getElementById('reviewPanel').style.display = 'block';
+    document.getElementById('reviewContent').textContent = '';
+    document.getElementById('reviewThinkingText').textContent = '';
+    document.getElementById('reviewThinking').style.display = 'none';
+    document.getElementById('reviewBtn').style.display = 'inline-flex';
+    document.getElementById('reviewBtn').disabled = false;
+}
+
+function closeReview() {
+    document.getElementById('reviewPanel').style.display = 'none';
+}
+
+async function startReview() {
+    var btn = document.getElementById('reviewBtn');
+    btn.disabled = true;
+    btn.textContent = '分析中...';
+    document.getElementById('reviewThinking').style.display = 'block';
+    document.getElementById('reviewThinkingText').textContent = '';
+    document.getElementById('reviewContent').textContent = '';
+    document.getElementById('reviewTime').textContent = '';
+
+    var thinkStart = Date.now();
+    var thinkTimer = setInterval(function() {
+        var s = ((Date.now() - thinkStart) / 1000).toFixed(1);
+        document.getElementById('reviewTime').textContent = s + 's';
+    }, 100);
+
+    var reviewText = '';
+
+    try {
+        var resp = await fetch('/train/api/review', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(lastTrainData)
+        });
+        var reader = resp.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+
+        while (true) {
+            var result = await reader.read();
+            if (result.done) break;
+            buffer += decoder.decode(result.value, {stream: true});
+            var lines = buffer.split('\n');
+            buffer = lines.pop();
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line.startsWith('data: ')) continue;
+                try {
+                    var event = JSON.parse(line.substring(6));
+                    if (event.type === 'thinking_chunk') {
+                        document.getElementById('reviewThinkingText').textContent += event.text;
+                    } else if (event.type === 'thinking_done') {
+                        var elapsed = ((Date.now() - thinkStart) / 1000).toFixed(1);
+                        document.getElementById('reviewTime').textContent = elapsed + 's';
+                    } else if (event.type === 'review_chunk') {
+                        reviewText += event.text;
+                        document.getElementById('reviewContent').innerHTML = renderReviewMarkdown(reviewText);
+                    } else if (event.type === 'done') {
+                        clearInterval(thinkTimer);
+                        btn.textContent = '分析完成';
+                    } else if (event.type === 'error') {
+                        throw new Error(event.message);
+                    }
+                } catch(e) { if (e.message && !e.message.includes('JSON')) throw e; }
+            }
+        }
+    } catch(e) {
+        clearInterval(thinkTimer);
+        document.getElementById('reviewContent').textContent = '复盘失败: ' + e.message;
+        btn.textContent = '重试';
+        btn.disabled = false;
+    }
+}
+
+function renderReviewMarkdown(text) {
+    // Simple markdown rendering for review
+    return text
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/\n/g, '<br>');
+}
+
+</script>
+{% endblock %}

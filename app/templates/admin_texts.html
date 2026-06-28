@@ -1,0 +1,63 @@
+﻿{% extends "admin_base.html" %}
+{% block title %}内容管理{% endblock %}
+{% block admin_content %}
+<div class="admin-header">
+    <h1>📝 内容管理</h1>
+    <div class="admin-header-meta">训练文本素材库 · 共 {{ texts|length }} 篇</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+    <div class="admin-card">
+        <div class="admin-card-title">➕ 添加训练素材</div>
+        <form method="POST" action="{{ url_for('admin.admin_add_text') }}">
+            <div class="form-group">
+                <label class="form-label">标题</label>
+                <input type="text" name="title" class="form-input" required placeholder="输入素材标题">
+            </div>
+            <div class="form-group">
+                <label class="form-label">内容</label>
+                <textarea name="content" class="form-textarea" rows="6" required placeholder="粘贴训练文本内容..."></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">语言</label>
+                    <select name="language" class="form-select"><option value="en">English</option><option value="zh">中文</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">难度</label>
+                    <select name="difficulty" class="form-select"><option value="1">初级</option><option value="2">中级</option><option value="3">高级</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分类</label>
+                    <select name="category" class="form-select">
+                        <option value="article">文章</option><option value="word">单词</option><option value="code">代码</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">添加素材</button>
+        </form>
+    </div>
+
+    <div class="admin-card" style="max-height: 700px; overflow-y: auto;">
+        <div class="admin-card-title">📚 素材列表</div>
+        {% for t in texts %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border);">
+            <div style="min-width: 0; flex: 1;">
+                <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                    <strong style="font-size: 0.85rem;">{{ t.title }}</strong>
+                    <span class="admin-badge badge-blue">{{ t.category }}</span>
+                    <span class="admin-badge {% if t.difficulty == 1 %}badge-green{% elif t.difficulty == 2 %}badge-yellow{% else %}badge-red{% endif %}">
+                        {{ ['初级','中级','高级'][t.difficulty - 1] }}
+                    </span>
+                    <span class="text-dim" style="font-size: 0.7rem;">{{ t.language }}</span>
+                </div>
+                <p class="text-dim" style="font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.2rem;">{{ t.content[:80] }}...</p>
+            </div>
+            <form method="POST" action="{{ url_for('admin.admin_delete_text', text_id=t.id) }}" style="flex-shrink: 0; margin-left: 0.5rem;">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除「{{ t.title }}」?')">删除</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

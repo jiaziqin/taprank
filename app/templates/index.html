@@ -1,0 +1,80 @@
+﻿{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+{% block content %}
+<div class="hero fade-in">
+    <h1>指尖上的速度竞技</h1>
+    <p>训练你的打字速度，与全球用户比拼排名</p>
+    <div class="hero-actions">
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('train.index') }}" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">开始训练 →</a>
+        {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">免费注册</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" style="padding: 0.75rem 2rem; font-size: 1rem;">登录</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid fade-in">
+    <div class="stat-card stat-blue">
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-label">注册用户</div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-value">{{ total_records }}</div>
+        <div class="stat-label">训练总次数</div>
+    </div>
+    {% if user_best %}
+    <div class="stat-card stat-yellow">
+        <div class="stat-value">{{ user_best }}</div>
+        <div class="stat-label">你的最高 WPM</div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-value">#{{ user_rank }}</div>
+        <div class="stat-label">你的排名</div>
+    </div>
+    {% endif %}
+</div>
+
+{% if current_user.is_authenticated and user_tier %}
+<div class="card fade-in mt-2" style="text-align: center; padding: 1.5rem; border-color: {{ user_tier[1] }}33; background: {{ user_tier[1] }}0d;">
+    <div style="font-size: 2.5rem;">{{ user_tier[2] }}</div>
+    <div style="font-size: 1.3rem; font-weight: 700; color: {{ user_tier[1] }}; margin-top: 0.25rem;">{{ user_tier[0] }}段位</div>
+    <div style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.25rem;">
+        {% if user_tier[0] == '青铜' %}再加油，冲向白银！
+        {% elif user_tier[0] == '白银' %}不错，向黄金进发！
+        {% elif user_tier[0] == '黄金' %}厉害，钻石在等你！
+        {% elif user_tier[0] == '钻石' %}顶尖水平，冲击王者！
+        {% else %}最强王者，无人能敌！{% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card fade-in mt-3">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3 class="card-title" style="margin-bottom: 0;">全球 Top 5</h3>
+        <a href="{{ url_for('leaderboard.index') }}" class="btn btn-ghost btn-sm">查看全部 →</a>
+    </div>
+    {% if top5 %}
+    <table class="lb-table">
+        <thead><tr><th>排名</th><th>用户</th><th>WPM</th><th>准确率</th></tr></thead>
+        <tbody>
+        {% for entry in top5 %}
+        <tr>
+            <td class="lb-rank {% if loop.index <= 3 %}lb-rank-{{ loop.index }}{% endif %}">
+                {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+            </td>
+            <td><strong>{{ entry.user.display_name }}</strong></td>
+            <td class="lb-wpm">{{ "%.1f"|format(entry.best_wpm) }}</td>
+            <td class="lb-acc">{{ "%.1f"|format(entry.best_accuracy) }}%</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">🏆</div>
+        <p>暂无排行数据，快来成为第一名吧！</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+{% block title %}打字训练
+<style>
+    .review-box {
+        background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08));
+        border: 1px solid rgba(16,185,129,0.2);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        margin-top: 1rem;
+    }
+    .review-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.95rem; font-weight: 600; color: #34d399;
+        margin-bottom: 0.75rem;
+    }
+    .review-content {
+        font-size: 0.9rem; line-height: 1.8; color: var(--text-primary);
+        white-space: pre-wrap;
+    }
+    .review-content h2 { font-size: 1rem; font-weight: 700; color: var(--accent); margin: 0.8rem 0 0.4rem; }
+    .review-content h2:first-child { margin-top: 0; }
+
+</style>
+{% endblock %}
+{% block content %}
+<div class="train-container fade-in">
+    <div class="train-header">
+        <h2 class="section-title" style="margin-bottom: 0;">打字训练</h2>
+        <div class="train-config">
+            <select id="languageSelect" class="form-select" style="width: auto;" onchange="loadNewText()">
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+            </select>
+            <select id="categorySelect" class="form-select" style="width: auto;" onchange="loadNewText()">
+                <option value="article">文章</option>
+                <option value="word">单词</option>
+                <option value="code">代码</option>
+            </select>
+            <select id="difficultySelect" class="form-select" style="width: auto;" onchange="loadNewText()">
+                <option value="0">全部难度</option>
+                <option value="1">初级</option>
+                <option value="2">中级</option>
+                <option value="3">高级</option>
+            </select>
+            <button id="newTextBtn" class="btn btn-secondary btn-sm" onclick="loadNewText()">换一篇</button>
+        
+</div>
+    </div>
+
+    <div class="tabs mb-2">
+        <button class="tab-btn active" id="tabNormal" onclick="switchMode('normal')">完整文本</button>
+        <button class="tab-btn" id="tabSprint30" onclick="switchMode('sprint_30')">⏱ 30秒</button>
+        <button class="tab-btn" id="tabSprint60" onclick="switchMode('sprint_60')">⏱ 60秒</button>
+        <button class="tab-btn" id="tabSprint120" onclick="switchMode('sprint_120')">⏱ 120秒</button>
+    </div>
+
+    <div id="comboBar" style="display: none; margin-bottom: 1rem;">
+        <div class="card" style="padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-color: rgba(239,68,68,0.3);">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div>
+                    <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">连击</span>
+                    <div id="comboCount" class="text-mono" style="font-size: 2rem; font-weight: 800; color: var(--red); line-height: 1;">0</div>
+                </div>
+                <div id="comboFlame" style="font-size: 1.5rem; display: none;">🔥</div>
+            </div>
+            <div style="text-align: right;">
+                <span style="font-size: 0.75rem; color: var(--text-dim);">最高连击</span>
+                <div id="maxComboDisplay" class="text-mono" style="font-size: 1.1rem; font-weight: 600; color: var(--yellow);">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="trainTitle" class="mb-1" style="font-size: 0.9rem; color: var(--text-dim);"></div>
+
+    <div id="countdownBar" style="display: none; margin-bottom: 1rem;">
+        <div class="card" style="padding: 0.75rem 1.25rem; text-align: center; border-color: rgba(245,158,11,0.3);">
+            <span style="font-size: 0.8rem; color: var(--text-dim);">剩余时间</span>
+            <div id="countdownValue" class="text-mono" style="font-size: 2.5rem; font-weight: 800; color: var(--yellow); line-height: 1;">30</div>
+        </div>
+    </div>
+
+    <div id="loadingBar" style="display: none; margin-bottom: 1rem;">
+        <div class="card" style="padding: 1.5rem; text-align: center; border-color: rgba(59,130,246,0.3);">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⚙ 正在加载文本...</div>
+            <div id="loadingStatus" style="font-size: 0.85rem; color: var(--text-dim);"></div>
+        </div>
+    </div>
+
+    <div id="errorBar" style="display: none; margin-bottom: 1rem;">
+        <div class="card" style="padding: 1rem 1.25rem; border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.05);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--red);">
+                <span style="font-size: 1.2rem;">⚠</span>
+                <strong>文本加载失败</strong>
+            </div>
+            <div id="errorDetail" style="font-size: 0.85rem; color: var(--text-dim); margin-top: 0.4rem;"></div>
+            <button class="btn btn-primary btn-sm" style="margin-top: 0.75rem;" onclick="loadNewText()">重新加载</button>
+        </div>
+    </div>
+
+    <div class="train-stats-bar">
+        <div class="train-stat"><div class="train-stat-value" id="liveWpm">0</div><div class="train-stat-label">WPM</div></div>
+        <div class="train-stat"><div class="train-stat-value" id="liveAccuracy">100%</div><div class="train-stat-label">准确率</div></div>
+        <div class="train-stat"><div class="train-stat-value" id="liveTime">0s</div><div class="train-stat-label">用时</div></div>
+        <div class="train-stat"><div class="train-stat-value" id="liveProgress">0%</div><div class="train-stat-label">进度</div></div>
+    </div>
+
+    <div class="train-progress"><div class="train-progress-fill" id="progressBar" style="width: 0%;"></div></div>
+
+    <div id="textBox" class="train-text-box"></div>
+
+    <textarea id="trainInput" class="train-input" placeholder="在这里开始输入... 按 Tab 切换焦点" disabled></textarea>
+
+    <div class="mt-2" style="display: flex; gap: 0.5rem;">
+        <button id="startBtn" class="btn btn-primary" onclick="startTraining()">开始训练</button>
+        <button id="resetBtn" class="btn btn-secondary" onclick="resetTraining()" style="display: none;">重新开始</button>
+    </div>
+
+    <div id="resultPanel" style="display: none;" class="mt-3">
+        <div class="card train-result">
+            <h2>🎉 训练完成!</h2>
+            <div id="newBestMsg" class="new-best" style="display: none;">🏆 新纪录! 个人最佳成绩!</div>
+            <div class="result-grid">
+                <div class="result-item"><div class="value text-green" id="resultWpm">0</div><div class="label">WPM</div></div>
+                <div class="result-item"><div class="value" style="color: var(--accent);" id="resultAccuracy">0%</div><div class="label">准确率</div></div>
+                <div class="result-item"><div class="value text-yellow" id="resultTime">0s</div><div class="label">总用时</div></div>
+                <div class="result-item"><div class="value" id="resultChars">0</div><div class="label">总字符数</div></div>
+            </div>
+            <div id="resultCombo" style="display: none; margin: 1rem 0;">
+                <div class="result-grid" style="grid-template-columns: 1fr 1fr; max-width: 350px; margin: 0 auto;">
+                    <div class="result-item" style="border-color: rgba(239,68,68,0.3);"><div class="value text-red" id="resultMaxCombo">0</div><div class="label">🔥 最高连击</div></div>
+                    <div class="result-item"><div class="value" style="color: var(--purple);" id="resultComboRate">0%</div><div class="label">连击率</div></div>
+                </div>
+            </div>
+            <div id="errorReviewSection" style="display: none; margin: 1.5rem 0; padding: 1rem; background: var(--bg-secondary); border-radius: var(--radius); border: 1px solid var(--border);">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;"><span style="font-size: 1.2rem;">📝</span><strong>错题复盘</strong></div>
+    <!-- AI 复盘面板 -->
+    <div id="reviewPanel" style="display: none; margin-top: 1.5rem;">
+        <div class="review-box">
+            <div class="review-header">
+                <span style="font-size: 1.2rem;">&#129504;</span>
+                <span>AI 训练复盘</span>
+                <span id="reviewTime" style="font-weight: 400; color: var(--text-dim); font-size: 0.75rem;"></span>
+            </div>
+            <div id="reviewThinking" style="display: none;">
+                <div style="font-size: 0.8rem; color: #a78bfa; margin-bottom: 0.4rem;">&#128161; 分析中...</div>
+                <div id="reviewThinkingText" style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; white-space: pre-wrap; margin-bottom: 0.75rem;"></div>
+            </div>
+            <div id="reviewContent" class="review-content"></div>
+            <div style="margin-top: 1rem;">
+                <button id="reviewBtn" class="btn btn-primary btn-sm" onclick="startReview()">&#129504; AI 复盘分析</button>
+            </div>
+        </div>
+    </div>
+
+                <div id="errorCharsDisplay" style="font-family: var(--font-mono); font-size: 1.5rem; line-height: 2; margin-bottom: 0.75rem;"></div>
+                <button class="btn btn-primary btn-sm" onclick="startErrorReview()">🎯 错题专练 — 针对性强化</button>
+            </div>
+            <div class="mt-2" style="display: flex; gap: 0.5rem; justify-content: center;">
+                <button class="btn btn-primary" onclick="startTraining()">再来一局</button>
+                <a href="{{ url_for('leaderboard.index') }}" class="btn btn-secondary">查看排行榜</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .review-box {
+        background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08));
+        border: 1px solid rgba(16,185,129,0.2);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        margin-top: 1rem;
+    }
+    .review-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.95rem; font-weight: 600; color: #34d399;
+        margin-bottom: 0.75rem;
+    }
+    .review-content {
+        font-size: 0.9rem; line-height: 1.8; color: var(--text-primary);
+        white-space: pre-wrap;
+    }
+    .review-content h2 { font-size: 1rem; font-weight: 700; color: var(--accent); margin: 0.8rem 0 0.4rem; }
+    .review-content h2:first-child { margin-top: 0; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+
+            </div>
+    </div>
+
+<script>
+var currentText = '', textId = 0, textTitle = '', textLanguage = 'en', textDifficulty = 1, textCategory = 'article';
+var isTraining = false, startTime = null, timerInterval = null;
+var combo = 0, maxCombo = 0, correctTotal = 0;
+var currentMode = 'normal', sprintDuration = 0, sprintTimeLeft = 0, countdownInterval = null, errorCharList = [], typedCharsLen = 0, isComposing = false;
+
+var urlParams = new URLSearchParams(window.location.search);
+var presetTextTitle = urlParams.get('text_title') || '';
+var presetSprint = parseInt(urlParams.get('sprint') || '0');
+var presetCustomText = urlParams.get('text') || '';
+var presetMode = urlParams.get('mode') || '';
+
+var textBox = document.getElementById('textBox');
+var trainInput = document.getElementById('trainInput');
+var loadingBar = document.getElementById('loadingBar');
+var loadingStatus = document.getElementById('loadingStatus');
+var errorBar = document.getElementById('errorBar');
+var errorDetail = document.getElementById('errorDetail');
+
+if (presetMode) {
+    if (presetMode === 'code') document.getElementById('categorySelect').value = 'code';
+    else if (presetMode === 'word') document.getElementById('categorySelect').value = 'word';
+    else if (presetMode === 'article') document.getElementById('categorySelect').value = 'article';
+}
+if (presetSprint > 0) switchMode('sprint_' + presetSprint);
+
+function showLoading(msg) {
+    loadingBar.style.display = 'block';
+    loadingStatus.textContent = msg || '';
+    textBox.innerHTML = '';
+    errorBar.style.display = 'none';
+}
+function showError(msg) {
+    errorBar.style.display = 'block';
+    errorDetail.textContent = msg || '';
+    loadingBar.style.display = 'none';
+}
+function hideLoading() {
+    loadingBar.style.display = 'none';
+    errorBar.style.display = 'none';
+}
+
+function switchMode(mode) {
+    document.querySelectorAll('.tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    currentMode = mode;
+    sprintDuration = 0;
+    if (mode === 'sprint_30') { document.getElementById('tabSprint30').classList.add('active'); sprintDuration = 30; }
+    else if (mode === 'sprint_60') { document.getElementById('tabSprint60').classList.add('active'); sprintDuration = 60; }
+    else if (mode === 'sprint_120') { document.getElementById('tabSprint120').classList.add('active'); sprintDuration = 120; }
+    else { document.getElementById('tabNormal').classList.add('active'); }
+    if (isTraining) resetTraining();
+}
+
+async function loadNewText() {
+    if (isTraining) resetTraining();
+    hideLoading();
+    currentText = ''; textId = 0; textTitle = '';
+    textBox.innerHTML = '';
+    document.getElementById('trainTitle').textContent = '';
+
+    if (presetTextTitle) {
+        showLoading('正在加载指定文本: ' + presetTextTitle);
+        try {
+            var resp = await fetch('/train/api/text-by-title?title=' + encodeURIComponent(presetTextTitle));
+            if (resp.ok) {
+                var d = await resp.json();
+                if (d.content && d.content.length > 0) {
+                    currentText = d.content; textId = d.id; textTitle = d.title;
+                    textLanguage = d.language; textDifficulty = d.difficulty; textCategory = d.category;
+                    document.getElementById('languageSelect').value = textLanguage;
+                    document.getElementById('categorySelect').value = textCategory;
+                    if (textDifficulty > 0) document.getElementById('difficultySelect').value = textDifficulty;
+                    hideLoading();
+                    renderText();
+                    return;
+                }
+            }
+        } catch(e) { console.error('text-by-title error:', e); }
+        presetTextTitle = '';
+    }
+
+    if (presetCustomText) {
+        currentText = presetCustomText; textId = 0; textTitle = '自定义文本';
+        textLanguage = 'en'; textDifficulty = 1; textCategory = 'custom';
+        hideLoading();
+        renderText();
+        return;
+    }
+
+    var lang = document.getElementById('languageSelect').value;
+    var cat = document.getElementById('categorySelect').value;
+    var diff = document.getElementById('difficultySelect').value;
+    showLoading('正在加载随机文本...');
+    try {
+        var resp = await fetch('/train/api/random?language=' + lang + '&category=' + cat + '&difficulty=' + diff);
+        if (resp.ok) {
+            var d = await resp.json();
+            if (d.content && d.content.length > 0) {
+                currentText = d.content; textId = d.id; textTitle = d.title;
+                textLanguage = d.language; textDifficulty = d.difficulty; textCategory = d.category;
+                hideLoading();
+                renderText();
+                return;
+            }
+        }
+        showError('暂无可用文本，请切换筛选条件后重试。');
+    } catch(e) {
+        console.error('random text error:', e);
+        showError('网络请求失败: ' + e.message);
+    }
+}
+
+function renderText() {
+    document.getElementById('trainTitle').textContent = '📄 ' + textTitle;
+    textBox.innerHTML = '';
+    if (!currentText || currentText.length === 0) {
+        textBox.innerHTML = '<span style="color: var(--text-dim); font-style: italic;">暂无文本内容</span>';
+        return;
+    }
+    for (var i = 0; i < currentText.length; i++) {
+        var s = document.createElement('span');
+        s.className = 'char pending';
+        s.textContent = currentText[i];
+        s.id = 'char-' + i;
+        textBox.appendChild(s);
+    }
+}
+
+function startTraining() {
+    if (!currentText || currentText.length === 0) {
+        alert('请先加载训练文本！');
+        return;
+    }
+    isTraining = true; startTime = Date.now(); combo = 0; maxCombo = 0; correctTotal = 0; errorCharList = [];
+    typedCharsLen = 0;
+    trainInput.value = ''; trainInput.disabled = false; trainInput.focus();
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('resetBtn').style.display = 'inline-flex';
+    document.getElementById('resultPanel').style.display = 'none';
+    document.getElementById('comboBar').style.display = 'block';
+    updateComboDisplay();
+    if (sprintDuration > 0) {
+        sprintTimeLeft = sprintDuration;
+        document.getElementById('countdownBar').style.display = 'block';
+        document.getElementById('countdownValue').textContent = sprintTimeLeft;
+        document.getElementById('countdownValue').style.color = 'var(--yellow)';
+    } else { document.getElementById('countdownBar').style.display = 'none'; }
+    timerInterval = setInterval(updateStats, 100);
+    if (sprintDuration > 0) countdownInterval = setInterval(updateCountdown, 1000);
+    renderText();
+}
+
+function resetTraining() {
+    isTraining = false; clearInterval(timerInterval); clearInterval(countdownInterval); startTime = null;
+    trainInput.value = ''; trainInput.disabled = true;
+    document.getElementById('startBtn').style.display = 'inline-flex';
+    document.getElementById('resetBtn').style.display = 'none';
+    document.getElementById('resultPanel').style.display = 'none';
+    document.getElementById('comboBar').style.display = 'none';
+    document.getElementById('countdownBar').style.display = 'none';
+    document.getElementById('liveWpm').textContent = '0';
+    document.getElementById('liveAccuracy').textContent = '100%';
+    document.getElementById('liveTime').textContent = '0s';
+    document.getElementById('liveProgress').textContent = '0%';
+    document.getElementById('progressBar').style.width = '0%';
+    renderText();
+}
+
+function updateCountdown() {
+    if (!isTraining) return;
+    sprintTimeLeft--;
+    var el = document.getElementById('countdownValue');
+    el.textContent = sprintTimeLeft;
+    if (sprintTimeLeft <= 5) el.style.color = 'var(--red)';
+    if (sprintTimeLeft <= 0) finishTraining();
+}
+
+function updateStats() {
+    if (!isTraining || !startTime) return;
+    var el = (Date.now() - startTime) / 1000;
+    var input = trainInput.value;
+    var correct = countCorrect(input);
+    var wpm = el > 0 ? (correct / 5) / (el / 60) : 0;
+    var acc = input.length > 0 ? (correct / input.length) * 100 : 100;
+    var prog = sprintDuration > 0 ? (1 - sprintTimeLeft / sprintDuration) * 100 : (currentText.length > 0 ? (input.length / currentText.length) * 100 : 0);
+    document.getElementById('liveWpm').textContent = Math.round(wpm);
+    document.getElementById('liveAccuracy').textContent = Math.round(acc) + '%';
+    document.getElementById('liveTime').textContent = el.toFixed(1) + 's';
+    document.getElementById('liveProgress').textContent = Math.min(100, Math.round(prog)) + '%';
+    document.getElementById('progressBar').style.width = Math.min(100, prog) + '%';
+}
+
+function countCorrect(input) {
+    var c = 0;
+    for (var i = 0; i < input.length && i < currentText.length; i++) if (input[i] === currentText[i]) c++;
+    return c;
+}
+
+function updateComboDisplay() {
+    document.getElementById('comboCount').textContent = combo;
+    document.getElementById('maxComboDisplay').textContent = maxCombo;
+    document.getElementById('comboFlame').style.display = (combo >= 50) ? 'inline' : 'none';
+}
+
+// Handle Chinese IME input
+trainInput.addEventListener('compositionstart', function() { isComposing = true; });
+trainInput.addEventListener('compositionend', function() {
+    isComposing = false;
+    // Trigger input handling after composition ends
+    this.dispatchEvent(new Event('input'));
+});
+
+trainInput.addEventListener('input', function() {
+    if (isComposing) return;  // Skip processing during IME composition
+    if (!isTraining) return;
+    var input = this.value;
+    var prevLen = typedCharsLen; typedCharsLen = input.length;
+    if (input.length > prevLen) {
+        var ch = input[input.length - 1], pos = input.length - 1;
+        if (pos < currentText.length) {
+            if (ch === currentText[pos]) { combo++; correctTotal++; if (combo > maxCombo) maxCombo = combo; }
+            else { if (combo > 0) errorCharList.push({ch: ch, atCombo: combo}); combo = 0; }
+            updateComboDisplay();
+        }
+    }
+    for (var i = 0; i < currentText.length; i++) {
+        var el = document.getElementById('char-' + i);
+        if (!el) continue;
+        el.className = i < input.length ? (input[i] === currentText[i] ? 'char correct' : 'char wrong') : (i === input.length ? 'char current' : 'char pending');
+    }
+    var cur = document.getElementById('char-' + input.length);
+    if (cur) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!sprintDuration && input.length >= currentText.length) finishTraining();
+});
+
+async function finishTraining() {
+    isTraining = false; clearInterval(timerInterval); clearInterval(countdownInterval);
+    trainInput.disabled = true;
+    var el = (Date.now() - startTime) / 1000;
+    var input = trainInput.value;
+    var correct = countCorrect(input);
+    var wpm = el > 0 ? (correct / 5) / (el / 60) : 0;
+    var acc = input.length > 0 ? (correct / input.length) * 100 : 100;
+
+    document.getElementById('resultWpm').textContent = Math.round(wpm);
+    document.getElementById('resultAccuracy').textContent = Math.round(acc) + '%';
+    document.getElementById('resultTime').textContent = el.toFixed(1) + 's';
+    document.getElementById('resultChars').textContent = input.length;
+    document.getElementById('resultPanel').style.display = 'block';
+    document.getElementById('resultCombo').style.display = 'block';
+    document.getElementById('resultMaxCombo').textContent = maxCombo;
+    document.getElementById('resultComboRate').textContent = (input.length > 0 ? (maxCombo / input.length * 100).toFixed(1) : '0') + '%';
+
+    var errorChars = [];
+    var seen = {};
+    for (var i = 0; i < errorCharList.length; i++) {
+        var c = errorCharList[i].ch;
+        if (!seen[c]) { seen[c] = true; errorChars.push(c); }
+    }
+    var errSection = document.getElementById('errorReviewSection');
+    if (errorChars.length > 0) {
+        errSection.style.display = 'block';
+        document.getElementById('errorCharsDisplay').innerHTML = errorChars.map(function(ch) {
+            var s = ch === ' ' ? '&nbsp;' : ch;
+            return '<span style="display:inline-block;padding:0.15rem 0.4rem;margin:0.1rem;background:var(--red-dim);color:var(--red);border-radius:4px;border:1px solid rgba(239,68,68,0.3);">' + s + '</span>';
+        }).join('');
+    } else { errSection.style.display = 'none'; }
+
+    try {
+        var resp = await fetch('/train/api/submit', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ wpm: wpm, accuracy: acc, total_time: el, total_chars: input.length,
+                correct_chars: correct, text_id: textId, text_title: textTitle,
+                mode: textCategory, difficulty: textDifficulty, language: textLanguage,
+                max_combo: maxCombo, error_chars: errorChars.join(''), sprint_duration: sprintDuration })
+        });
+        if (resp.ok) {
+            var result = await resp.json();
+            if (result.is_new_best) document.getElementById('newBestMsg').style.display = 'block';
+        }
+        showReviewPanel({
+            wpm: wpm, accuracy: acc, total_time: el, total_chars: input.length,
+            correct_chars: correct, text_title: textTitle, language: textLanguage,
+            difficulty: textDifficulty, max_combo: maxCombo,
+            error_chars: errorChars.join(''), error_char_list: errorCharList
+        });
+    } catch(e) { console.error('Submit failed:', e); }
+}
+
+async function startErrorReview() {
+    var errChars = [];
+    var seen = {};
+    for (var i = 0; i < errorCharList.length; i++) {
+        var c = errorCharList[i].ch;
+        if (!seen[c]) { seen[c] = true; errChars.push(c); }
+    }
+    try {
+        var resp = await fetch('/train/api/error-review', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ error_chars: errChars.join('') })
+        });
+        if (resp.ok) {
+            var d = await resp.json();
+            currentText = d.content; textId = 0; textTitle = d.title;
+            textLanguage = d.language; textDifficulty = d.difficulty; textCategory = d.category;
+            switchMode('normal'); startTraining();
+        }
+    } catch(e) { console.error(e); }
+}
+
+loadNewText();
+
+
+// AI Review functionality
+var lastTrainData = {};
+
+function showReviewPanel(data) {
+    lastTrainData = data;
+    document.getElementById('reviewPanel').style.display = 'block';
+    document.getElementById('reviewContent').textContent = '';
+    document.getElementById('reviewThinkingText').textContent = '';
+    document.getElementById('reviewThinking').style.display = 'none';
+    var btn = document.getElementById('reviewBtn');
+    btn.disabled = false;
+    btn.innerHTML = '&#129504; AI 复盘分析';
+}
+
+async function startReview() {
+    var btn = document.getElementById('reviewBtn');
+    btn.disabled = true;
+    btn.textContent = '分析中...';
+    document.getElementById('reviewThinking').style.display = 'block';
+    document.getElementById('reviewThinkingText').textContent = '';
+    document.getElementById('reviewContent').textContent = '';
+
+    var thinkStart = Date.now();
+    var thinkTimer = setInterval(function() {
+        var s = ((Date.now() - thinkStart) / 1000).toFixed(1);
+        document.getElementById('reviewTime').textContent = s + 's';
+    }, 100);
+    var reviewText = '';
+
+    try {
+        var resp = await fetch('/train/api/review', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(lastTrainData)
+        });
+        var reader = resp.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+
+        while (true) {
+            var result = await reader.read();
+            if (result.done) break;
+            buffer += decoder.decode(result.value, {stream: true});
+            var lines = buffer.split('\n');
+            buffer = lines.pop();
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line.startsWith('data: ')) continue;
+                try {
+                    var evt = JSON.parse(line.substring(6));
+                    if (evt.type === 'thinking_chunk') {
+                        document.getElementById('reviewThinkingText').textContent += evt.text;
+                    } else if (evt.type === 'thinking_done') {
+                        var elapsed = ((Date.now() - thinkStart) / 1000).toFixed(1);
+                        document.getElementById('reviewTime').textContent = elapsed + 's';
+                    } else if (evt.type === 'review_chunk') {
+                        reviewText += evt.text;
+                        document.getElementById('reviewContent').innerHTML =
+                            reviewText.replace(/^## (.+)$/gm, '<h2>$1</h2>').replace(/\n/g, '<br>');
+                    } else if (evt.type === 'done') {
+                        clearInterval(thinkTimer);
+                        btn.textContent = '\u2705 分析完成';
+                    } else if (evt.type === 'error') {
+                        throw new Error(evt.message);
+                    }
+                } catch(e) { if (e.message && !e.message.includes('JSON')) throw e; }
+            }
+        }
+    } catch(e) {
+        clearInterval(thinkTimer);
+        document.getElementById('reviewContent').textContent = '复盘失败: ' + e.message;
+        btn.innerHTML = '&#129504; 重试';
+        btn.disabled = false;
+    }
+}
+
+
+
+
+</script>
+
+<style>
+    .review-box {
+        background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08));
+        border: 1px solid rgba(16,185,129,0.2);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        margin-top: 1rem;
+    }
+    .review-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.95rem; font-weight: 600; color: #34d399;
+        margin-bottom: 0.75rem;
+    }
+    .review-content {
+        font-size: 0.9rem; line-height: 1.8; color: var(--text-primary);
+        white-space: pre-wrap;
+    }
+    .review-content h2 { font-size: 1rem; font-weight: 700; color: var(--accent); margin: 0.8rem 0 0.4rem; }
+    .review-content h2:first-child { margin-top: 0; }
+</style>
+{% endblock %}

@@ -1,0 +1,71 @@
+﻿{% extends "base.html" %}
+{% block title %}个人中心{% endblock %}
+{% block content %}
+<div class="fade-in">
+    <div class="profile-header">
+        <div class="profile-avatar" style="background: linear-gradient(135deg, {{ tier[1] }}, {{ tier[1] }}99);">{{ tier[2] }}</div>
+        <div class="profile-info">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h2>{{ current_user.display_name }}</h2>
+                <span style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.75rem; background: {{ tier[1] }}1a; border: 1px solid {{ tier[1] }}33; border-radius: 20px; font-size: 0.85rem; font-weight: 600; color: {{ tier[1] }};">
+                    {{ tier[2] }} {{ tier[0] }}
+                </span>
+            </div>
+            <p>{{ current_user.email }} · 加入于 {{ current_user.created_at.strftime('%Y-%m-%d') }}</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card stat-blue">
+            <div class="stat-value">{{ best_wpm }}</div>
+            <div class="stat-label">最高 WPM</div>
+        </div>
+        <div class="stat-card stat-green">
+            <div class="stat-value">{{ avg_accuracy }}%</div>
+            <div class="stat-label">平均准确率</div>
+        </div>
+        <div class="stat-card stat-yellow">
+            <div class="stat-value">{{ total_count }}</div>
+            <div class="stat-label">训练次数</div>
+        </div>
+        <div class="stat-card stat-purple">
+            <div class="stat-value">{{ best_combo }}</div>
+            <div class="stat-label">🔥 最高连击</div>
+        </div>
+    </div>
+
+    <div class="grid-2 mt-3">
+        <div class="card">
+            <h3 class="card-title">修改昵称</h3>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">新昵称</label>
+                    <input type="text" name="nickname" class="form-input" value="{{ current_user.nickname }}" placeholder="请输入新昵称">
+                </div>
+                <button type="submit" class="btn btn-primary">保存修改</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3 class="card-title">段位说明</h3>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
+                <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--border);">
+                    <span>🥉 青铜</span><span class="text-dim">&lt; 30 WPM</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--border);">
+                    <span>🥈 白银</span><span class="text-dim">30 ~ 50 WPM</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--border);">
+                    <span>🏆 黄金</span><span class="text-dim">50 ~ 80 WPM</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--border);">
+                    <span>💎 钻石</span><span class="text-dim">80 ~ 120 WPM</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 0.3rem 0;">
+                    <span>👑 王者</span><span class="text-dim">&gt; 120 WPM</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

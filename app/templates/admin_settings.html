@@ -1,0 +1,52 @@
+﻿{% extends "admin_base.html" %}
+{% block title %}系统配置{% endblock %}
+{% block admin_content %}
+<div class="admin-header">
+    <h1>⚙️ 系统配置</h1>
+    <div class="admin-header-meta">全局参数与站点设置</div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+    <div class="admin-card">
+        <div class="admin-card-title">🌐 站点基础设置</div>
+        <form method="POST" action="{{ url_for('admin.admin_save_settings') }}">
+            <div class="form-group">
+                <label class="form-label">网站名称</label>
+                <input type="text" name="site_name" class="form-input" value="{{ settings.get('site_name', 'TapRank') }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">首页 Slogan</label>
+                <input type="text" name="site_slogan" class="form-input" value="{{ settings.get('site_slogan', '提升你的打字速度') }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">底部版权信息</label>
+                <input type="text" name="site_footer" class="form-input" value="{{ settings.get('site_footer', 'TapRank © 2026') }}">
+            </div>
+            <button type="submit" class="btn btn-primary">保存设置</button>
+        </form>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-title">🔧 系统参数</div>
+        <form method="POST" action="{{ url_for('admin.admin_save_settings') }}">
+            <div class="form-group">
+                <label class="form-label">排行榜自动刷新间隔（秒）</label>
+                <input type="number" name="lb_refresh" class="form-input" value="{{ settings.get('lb_refresh', 300) }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">默认训练时长上限（秒）</label>
+                <input type="number" name="max_time" class="form-input" value="{{ settings.get('max_time', 300) }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">最高有效 WPM 阈值（反作弊）</label>
+                <input type="number" name="max_wpm" class="form-input" value="{{ settings.get('max_wpm', 300) }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">最低有效训练时长（秒）</label>
+                <input type="number" name="min_time" class="form-input" value="{{ settings.get('min_time', 2) }}">
+            </div>
+            <button type="submit" class="btn btn-primary">保存参数</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

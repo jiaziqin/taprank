@@ -1,0 +1,44 @@
+﻿{% extends "admin_base.html" %}
+{% block title %}操作日志{% endblock %}
+{% block admin_content %}
+<div class="admin-header">
+    <h1>📋 操作日志</h1>
+    <div class="admin-header-meta">管理员操作追溯</div>
+</div>
+
+<div class="admin-card">
+    {% if logs %}
+    <table class="admin-table">
+        <thead><tr><th>时间</th><th>管理员</th><th>操作</th><th>目标</th><th>详情</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+        <tr>
+            <td class="text-dim">{{ log.created_at.strftime('%m-%d %H:%M:%S') }}</td>
+            <td><strong>{{ log.admin.username if log.admin else 'N/A' }}</strong></td>
+            <td>
+                {% if 'ban' in log.action %}
+                <span class="admin-badge badge-red">{{ log.action }}</span>
+                {% elif 'delete' in log.action %}
+                <span class="admin-badge" style="background: var(--red-dim); color: var(--red);">{{ log.action }}</span>
+                {% elif 'admin' in log.action %}
+                <span class="admin-badge badge-yellow">{{ log.action }}</span>
+                {% elif 'setting' in log.action %}
+                <span class="admin-badge badge-blue">{{ log.action }}</span>
+                {% else %}
+                <span class="admin-badge">{{ log.action }}</span>
+                {% endif %}
+            </td>
+            <td>{{ log.target }}</td>
+            <td class="text-dim" style="font-size: 0.8rem;">{{ log.detail[:80] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align: center; padding: 3rem; color: var(--text-dim);">
+        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📋</div>
+        <p>暂无操作日志</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

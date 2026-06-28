@@ -1,0 +1,65 @@
+﻿{% extends "base.html" %}
+{% block title %}管理后台{% endblock %}
+{% block content %}
+<div class="fade-in">
+    <h2 class="section-title">管理后台</h2>
+    <p class="section-subtitle">系统数据概览与管理</p>
+
+    <div class="admin-grid">
+        <div class="stat-card stat-blue">
+            <div class="stat-value">{{ users_count }}</div>
+            <div class="stat-label">总用户数</div>
+        </div>
+        <div class="stat-card stat-green">
+            <div class="stat-value">{{ records_count }}</div>
+            <div class="stat-label">训练总记录</div>
+        </div>
+        <div class="stat-card stat-yellow">
+            <div class="stat-value">{{ texts_count }}</div>
+            <div class="stat-label">训练素材</div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; margin-bottom: 2rem;">
+        <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">用户管理</a>
+        <a href="{{ url_for('admin.texts') }}" class="btn btn-secondary">素材管理</a>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">最近训练记录</h3>
+        <div style="overflow-x: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户</th>
+                        <th>标题</th>
+                        <th>WPM</th>
+                        <th>准确率</th>
+                        <th>时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in recent_records %}
+                <tr>
+                    <td>#{{ r.id }}</td>
+                    <td>{{ r.user.display_name if r.user else 'N/A' }}</td>
+                    <td>{{ r.text_title or '自定义' }}</td>
+                    <td class="lb-wpm">{{ "%.1f"|format(r.wpm) }}</td>
+                    <td>{{ "%.1f"|format(r.accuracy) }}%</td>
+                    <td class="text-dim">{{ r.created_at.strftime('%m-%d %H:%M') }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.delete_record', record_id=r.id) }}" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除这条记录?')">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
